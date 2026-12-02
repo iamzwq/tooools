@@ -28,7 +28,7 @@ export default defineConfig({
       // Chrome MV3 service workers can't decode SVG; Firefox background pages have a DOM.
       ...(browser === 'firefox' ? [] : ['offscreen']),
     ],
-    // Needed to download images from any site and call the 123云盘 API without CORS issues.
+    // Needed to download images from any site, call the 123云盘 API without CORS issues and reach NotebookLM with the user's Google login.
     host_permissions: ['<all_urls>'],
     // Users can rebind these on the browser's extension shortcuts page.
     commands: {

@@ -1,5 +1,6 @@
 import type { ComponentType } from 'react';
 import {
+  BookPlus,
   Bot,
   CloudUpload,
   CodeXml,
@@ -17,6 +18,7 @@ import ElementEraserOptions, { ElementEraserAction } from './element-eraser/Opti
 import ExportImageOptions from './export-image/Options';
 import LayoutXrayOptions, { LayoutXrayAction } from './layout-xray/Options';
 import Pan123Options from './save-image-to-123pan/Options';
+import NotebookLmOptions, { NotebookLmAction } from './send-to-notebooklm/Options';
 import VideoSummaryOptions, { VideoSummaryAction } from './video-summary/Options';
 
 export interface FeaturePopup {
@@ -38,6 +40,7 @@ export const featurePopup: Partial<Record<string, FeaturePopup>> = {
     Options: VideoSummaryOptions,
     Action: VideoSummaryAction,
   },
+  'send-to-notebooklm': { icon: BookPlus, tile: 'bg-teal-500', Options: NotebookLmOptions, Action: NotebookLmAction },
   'youtube-hover-preview': { icon: MousePointerBan, tile: 'bg-red-500' },
   'youtube-clean-links': { icon: Link2Off, tile: 'bg-red-400' },
   'export-image': { icon: ImageDown, tile: 'bg-violet-500', Options: ExportImageOptions },

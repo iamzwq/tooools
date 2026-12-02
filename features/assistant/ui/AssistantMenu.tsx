@@ -1,5 +1,5 @@
 import type { CSSProperties } from 'react';
-import { Ban, ChevronRight, EyeOff, Loader2, ScrollText, Settings2, Sparkles, type LucideIcon } from 'lucide-react';
+import { Ban, BookPlus, ChevronRight, EyeOff, Loader2, ScrollText, Settings2, Sparkles, type LucideIcon } from 'lucide-react';
 import { isRunning, type SummaryPhase } from '@/features/video-summary/ui/store';
 import { cn } from '@/lib/utils';
 import type { AssistantToolId } from '../messages';
@@ -14,15 +14,23 @@ export interface MenuTool {
   active?: boolean;
 }
 
+/** 「发送到 NotebookLM」, where the feature is on and the page can be sent. */
+export interface NotebookLmMenuItem {
+  hint: string;
+  sending: boolean;
+}
+
 interface Props {
   style: CSSProperties;
   title: string;
   /** Set on video pages: the summary's current phase. */
   video: { phase: SummaryPhase } | null;
   tools: MenuTool[];
+  notebookLm: NotebookLmMenuItem | null;
   onSummary: () => void;
   onTranscript: () => void;
   onTool: (id: AssistantToolId) => void;
+  onNotebookLm: () => void;
   onSettings: () => void;
   onHide: () => void;
 }
@@ -38,8 +46,63 @@ const SUMMARY_HINTS: Record<SummaryPhase, string> = {
 };
 
 const POPOVER = 'pointer-events-auto fixed overflow-hidden border bg-popover/95 text-popover-foreground shadow-2xl backdrop-blur-md animate-in fade-in zoom-in-95 duration-150';
+const NOTEBOOKLM_LABEL = '发送到 NotebookLM';
 
-function VideoSection({ phase, onSummary, onTranscript }: { phase: SummaryPhase; onSummary: () => void; onTranscript: () => void }) {
+function MenuRow({
+  icon: Icon,
+  tile,
+  label,
+  hint,
+  busy,
+  active,
+  pressed,
+  className,
+  onClick,
+}: {
+  icon: LucideIcon;
+  tile: string;
+  label: string;
+  hint: string;
+  busy?: boolean;
+  active?: boolean;
+  pressed?: boolean;
+  className?: string;
+  onClick: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      role="menuitem"
+      onClick={onClick}
+      aria-pressed={pressed}
+      aria-busy={busy || undefined}
+      className={cn('flex items-center gap-3 rounded-xl px-2.5 py-2 text-left transition hover:bg-muted', active && 'bg-muted', className)}
+    >
+      <span className={cn('grid size-8 shrink-0 place-items-center rounded-lg', tile)}>
+        <Icon className="size-4" />
+      </span>
+      <span className="min-w-0 flex-1">
+        <span className="block text-[13px] font-medium">{label}</span>
+        <span className="block truncate text-[11px] text-muted-foreground">{hint}</span>
+      </span>
+      {busy && <Loader2 className="size-4 shrink-0 animate-spin text-muted-foreground" />}
+    </button>
+  );
+}
+
+function VideoSection({
+  phase,
+  notebookLm,
+  onSummary,
+  onTranscript,
+  onNotebookLm,
+}: {
+  phase: SummaryPhase;
+  notebookLm: NotebookLmMenuItem | null;
+  onSummary: () => void;
+  onTranscript: () => void;
+  onNotebookLm: () => void;
+}) {
   return (
     <div className="flex flex-col gap-1 px-1.5 pb-1.5">
       <button
@@ -61,15 +124,25 @@ function VideoSection({ phase, onSummary, onTranscript }: { phase: SummaryPhase;
           <ChevronRight className="size-4 shrink-0 opacity-70 transition group-hover:translate-x-0.5" />
         )}
       </button>
-      <button type="button" role="menuitem" onClick={onTranscript} className="flex items-center gap-3 rounded-xl px-3 py-2 text-left transition hover:bg-muted">
-        <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-sky-500/10 text-sky-600 dark:text-sky-300">
-          <ScrollText className="size-4" />
-        </span>
-        <span className="min-w-0 flex-1">
-          <span className="block text-[13px] font-medium">字幕文稿</span>
-          <span className="block truncate text-[11px] text-muted-foreground">浏览、搜索、复制完整字幕</span>
-        </span>
-      </button>
+      <MenuRow
+        icon={ScrollText}
+        tile="bg-sky-500/10 text-sky-600 dark:text-sky-300"
+        label="字幕文稿"
+        hint="浏览、搜索、复制完整字幕"
+        className="px-3"
+        onClick={onTranscript}
+      />
+      {notebookLm && (
+        <MenuRow
+          icon={BookPlus}
+          tile="bg-teal-500/10 text-teal-600 dark:text-teal-300"
+          label={NOTEBOOKLM_LABEL}
+          hint={notebookLm.hint}
+          busy={notebookLm.sending}
+          className="px-3"
+          onClick={onNotebookLm}
+        />
+      )}
     </div>
   );
 }
@@ -78,8 +151,20 @@ function toolLabel(tool: MenuTool) {
   return tool.active ? `${tool.label}中` : tool.label;
 }
 
-/** On video pages the tools shrink to a row under the video actions; elsewhere they are the menu. */
-function ToolSection({ tools, compact, onTool }: { tools: MenuTool[]; compact: boolean; onTool: (id: AssistantToolId) => void }) {
+/** On video pages the tools shrink to a row under the video actions; elsewhere they are the menu, after NotebookLM. */
+function ToolSection({
+  tools,
+  compact,
+  notebookLm,
+  onTool,
+  onNotebookLm,
+}: {
+  tools: MenuTool[];
+  compact: boolean;
+  notebookLm: NotebookLmMenuItem | null;
+  onTool: (id: AssistantToolId) => void;
+  onNotebookLm: () => void;
+}) {
   if (compact) {
     return (
       <div className="border-t px-1.5 py-1.5">
@@ -107,29 +192,45 @@ function ToolSection({ tools, compact, onTool }: { tools: MenuTool[]; compact: b
   }
   return (
     <div className="flex flex-col gap-0.5 px-1.5 pb-1.5">
+      {notebookLm && (
+        <MenuRow
+          icon={BookPlus}
+          tile="bg-teal-500 text-white"
+          label={NOTEBOOKLM_LABEL}
+          hint={notebookLm.hint}
+          busy={notebookLm.sending}
+          onClick={onNotebookLm}
+        />
+      )}
       {tools.map((tool) => (
-        <button
+        <MenuRow
           key={tool.id}
-          type="button"
-          role="menuitem"
+          icon={tool.icon}
+          tile={cn('text-white', tool.tile)}
+          label={toolLabel(tool)}
+          hint={tool.hint}
+          active={tool.active}
+          pressed={tool.id === 'layout-xray' ? !!tool.active : undefined}
           onClick={() => onTool(tool.id)}
-          aria-pressed={tool.id === 'layout-xray' ? !!tool.active : undefined}
-          className={cn('flex items-center gap-3 rounded-xl px-2.5 py-2 text-left transition hover:bg-muted', tool.active && 'bg-muted')}
-        >
-          <span className={cn('grid size-8 shrink-0 place-items-center rounded-lg text-white', tool.tile)}>
-            <tool.icon className="size-4" />
-          </span>
-          <span className="min-w-0 flex-1">
-            <span className="block text-[13px] font-medium">{toolLabel(tool)}</span>
-            <span className="block truncate text-[11px] text-muted-foreground">{tool.hint}</span>
-          </span>
-        </button>
+        />
       ))}
     </div>
   );
 }
 
-export function AssistantMenu({ style, title, video, tools, onSummary, onTranscript, onTool, onSettings, onHide }: Props) {
+export function AssistantMenu({
+  style,
+  title,
+  video,
+  tools,
+  notebookLm,
+  onSummary,
+  onTranscript,
+  onTool,
+  onNotebookLm,
+  onSettings,
+  onHide,
+}: Props) {
   return (
     <div role="menu" aria-label="小T 页面助手" className={cn(POPOVER, 'w-66 rounded-2xl')} style={style}>
       <div className="px-3.5 pt-3 pb-2">
@@ -141,9 +242,15 @@ export function AssistantMenu({ style, title, video, tools, onSummary, onTranscr
         </div>
       </div>
 
-      {video && <VideoSection phase={video.phase} onSummary={onSummary} onTranscript={onTranscript} />}
-      {tools.length > 0 && <ToolSection tools={tools} compact={!!video} onTool={onTool} />}
-      {!video && !tools.length && <div className="px-3.5 pb-3 text-xs text-muted-foreground">页面工具都已关闭，可以在扩展弹窗里开启。</div>}
+      {video && (
+        <VideoSection phase={video.phase} notebookLm={notebookLm} onSummary={onSummary} onTranscript={onTranscript} onNotebookLm={onNotebookLm} />
+      )}
+      {(tools.length > 0 || (!video && notebookLm)) && (
+        <ToolSection tools={tools} compact={!!video} notebookLm={video ? null : notebookLm} onTool={onTool} onNotebookLm={onNotebookLm} />
+      )}
+      {!video && !tools.length && !notebookLm && (
+        <div className="px-3.5 pb-3 text-xs text-muted-foreground">页面工具都已关闭，可以在扩展弹窗里开启。</div>
+      )}
 
       <div className="flex items-center border-t px-1.5 py-1">
         <button

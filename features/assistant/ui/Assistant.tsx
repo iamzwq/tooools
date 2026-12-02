@@ -2,6 +2,9 @@ import { useEffect, useRef, useState, useSyncExternalStore, type CSSProperties, 
 import { CodeXml, Eraser, Layers } from 'lucide-react';
 import { browser } from 'wxt/browser';
 import { LAYOUT_XRAY_STYLE_ATTR } from '@/features/layout-xray/toggle';
+import { NOTEBOOKLM_FEATURE_ID, NOTEBOOKLM_SEND, type NotebookLmSendResult } from '@/features/send-to-notebooklm/messages';
+import { notebookLmSettingsItem } from '@/features/send-to-notebooklm/settings';
+import { pageSourceKind } from '@/features/send-to-notebooklm/sources';
 import { VIDEO_SUMMARY_FEATURE_ID } from '@/features/video-summary/messages';
 import { isRunning, type AssistantStore } from '@/features/video-summary/ui/store';
 import { SummaryPanel, clampPanelPosition, panelMaxHeight, type PanelPosition, type PanelTab } from '@/features/video-summary/ui/SummaryPanel';
@@ -42,6 +45,7 @@ const TOOLS: Omit<MenuTool, 'active'>[] = [
   { id: 'layout-xray', label: '布局透视', hint: '按层级高亮页面布局边界', icon: Layers, tile: 'bg-emerald-500' },
   { id: 'css-inspector', label: '检查 CSS', hint: '查看元素样式，导出元素图片', icon: CodeXml, tile: 'bg-amber-500' },
 ];
+const NOTEBOOKLM_NOUNS = { youtube: '视频', bilibili: '视频字幕', web: '网页' } as const;
 
 const clamp = (value: number, min: number, max: number) => Math.min(Math.max(value, min), max);
 
@@ -154,10 +158,13 @@ export function Assistant({ store, host, requests, visibility }: Props) {
   // Tucked into the screen edge; slides out on hover, on video pages and when it has something to say.
   const [peek, setPeek] = useState(true);
   const [drag, setDrag] = useState<{ x: number; y: number } | null>(null);
-  const [flash, setFlash] = useState<string | null>(null);
+  const [flash, setFlash] = useState<{ text: string; onClick?: () => void } | null>(null);
   const [tip, setTip] = useState<string | null>(null);
   const [seenKey, setSeenKey] = useState<string | null>(null);
   const [xrayActive, setXrayActive] = useState(false);
+  /** Title of the notebook 小T sends pages to; null creates a new one each time. */
+  const [notebookTarget, setNotebookTarget] = useState<string | null>(null);
+  const [sendingToNotebook, setSendingToNotebook] = useState(false);
   /** Keeps 小T on screen for its goodbye after being hidden. */
   const [farewell, setFarewell] = useState(false);
   const pointer = useRef<{ x: number; y: number; moved: boolean } | null>(null);
@@ -178,11 +185,13 @@ export function Assistant({ store, host, requests, visibility }: Props) {
     void getAssistantSettings().then(setSettings);
     void mascotPositionItem.getValue().then((saved) => saved && setPosition(saved));
     void summaryPanelPositionItem.getValue().then(setPanelPosition);
+    void notebookLmSettingsItem.getValue().then((s) => setNotebookTarget(s.target?.title ?? null));
     const unwatchFeatures = watchFeatureEnabled(() => void getFeatureEnabledMap().then(setEnabledMap));
     const unwatchSettings = assistantSettingsItem.watch(() => void getAssistantSettings().then(setSettings));
     // Moving 小T in one tab moves it everywhere.
     const unwatchPosition = mascotPositionItem.watch((next) => next && setPosition(next));
     const unwatchPanelPosition = summaryPanelPositionItem.watch(setPanelPosition);
+    const unwatchNotebookLm = notebookLmSettingsItem.watch((next) => setNotebookTarget(next?.target?.title ?? null));
     const onResize = () => setViewport({ w: innerWidth, h: innerHeight });
     addEventListener('resize', onResize);
     return () => {
@@ -190,6 +199,7 @@ export function Assistant({ store, host, requests, visibility }: Props) {
       unwatchSettings();
       unwatchPosition();
       unwatchPanelPosition();
+      unwatchNotebookLm();
       removeEventListener('resize', onResize);
       clearTimeout(flashTimer.current);
     };
@@ -256,9 +266,9 @@ export function Assistant({ store, host, requests, visibility }: Props) {
   }, [panel, attentionKey]);
   const unseen = !!attentionKey && attentionKey !== seenKey;
 
-  const showFlash = (text: string, ms = 2600, then?: () => void) => {
+  const showFlash = (text: string, ms = 2600, then?: () => void, onClick?: () => void) => {
     clearTimeout(flashTimer.current);
-    setFlash(text);
+    setFlash({ text, onClick });
     flashTimer.current = setTimeout(() => {
       setFlash(null);
       then?.();
@@ -284,6 +294,21 @@ export function Assistant({ store, host, requests, visibility }: Props) {
     const result = await sendToBackground<RunToolResult>({ type: ASSISTANT_RUN_TOOL, tool });
     if (!result?.ok) showFlash(result?.error ?? '工具启动失败了');
   };
+  const sendToNotebookLm = async () => {
+    setMenu(null);
+    if (sendingToNotebook) return;
+    setSendingToNotebook(true);
+    showFlash('正在发送到 NotebookLM…', 120_000);
+    const result = await sendToBackground<NotebookLmSendResult>({ type: NOTEBOOKLM_SEND, mode: 'page', wait: true });
+    setSendingToNotebook(false);
+    const open = (url: string) => () => {
+      setFlash(null);
+      window.open(url, '_blank', 'noopener');
+    };
+    if (result?.ok) showFlash(`${result.message}，点我打开`, 8000, undefined, open(result.notebookUrl));
+    else if (result?.loginUrl) showFlash(`${result.error}，点我去登录`, 8000, undefined, open(result.loginUrl));
+    else showFlash(result?.error ?? '发送失败了，请刷新页面后重试', 6000);
+  };
   /** Says goodbye, then stays hidden. */
   const dismiss = (text: string, hide: () => unknown) => {
     setMenu(null);
@@ -296,7 +321,7 @@ export function Assistant({ store, host, requests, visibility }: Props) {
   const blockThisSite = () => dismiss(`好的，以后在 ${site} 就不打扰你啦`, () => blockSite(site));
 
   let bubble: { text: string; onClick?: () => void } | null = null;
-  if (flash) bubble = { text: flash };
+  if (flash) bubble = flash;
   else if (!panelOpen && !menu) {
     if (running) bubble = { text: summary.phase === 'writing' ? '正在写总结，马上就好…' : '小T 正在看视频…', onClick: openSummary };
     else if (unseen) bubble = { text: summary.phase === 'done' ? '总结好啦，点我查看 ✨' : '总结没成功，点我看看', onClick: openSummary };
@@ -373,7 +398,7 @@ export function Assistant({ store, host, requests, visibility }: Props) {
   };
   const bubbleStyle: CSSProperties = { ...atSide(besideMascot - 4), top: mascotTop + SIZE / 2, transform: 'translateY(-50%)' };
 
-  const mood: MascotMood = running
+  const mood: MascotMood = running || sendingToNotebook
     ? 'thinking'
     : unseen
       ? summary.phase === 'error'
@@ -390,6 +415,13 @@ export function Assistant({ store, host, requests, visibility }: Props) {
     ...tool,
     active: tool.id === 'layout-xray' && xrayActive,
   }));
+  const notebookKind = enabledMap?.[NOTEBOOKLM_FEATURE_ID] !== false ? pageSourceKind(location.href) : null;
+  const notebookLm = notebookKind && {
+    hint: notebookTarget
+      ? `把${NOTEBOOKLM_NOUNS[notebookKind]}添加到「${notebookTarget}」`
+      : `新建笔记本，把${NOTEBOOKLM_NOUNS[notebookKind]}存进去`,
+    sending: sendingToNotebook,
+  };
 
   const onMascotClick = () => {
     if (suppressClick.current) {
@@ -434,9 +466,11 @@ export function Assistant({ store, host, requests, visibility }: Props) {
           title={title}
           video={video ? { phase: summary.phase } : null}
           tools={tools}
+          notebookLm={notebookLm}
           onSummary={openSummary}
           onTranscript={openTranscript}
           onTool={(tool) => void runTool(tool)}
+          onNotebookLm={() => void sendToNotebookLm()}
           onSettings={() => void openSettings()}
           onHide={hideOnPage}
         />
