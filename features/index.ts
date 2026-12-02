@@ -6,6 +6,7 @@ import { exportImageFeature } from './export-image';
 import { layoutXray } from './layout-xray';
 import { saveImageTo123Pan } from './save-image-to-123pan';
 import { videoSummary } from './video-summary';
+import { youtubeCleanLinks } from './youtube-clean-links';
 import { youtubeHoverPreview } from './youtube-hover-preview';
 
 /** Register new features here. */
@@ -13,6 +14,7 @@ export const features: Feature[] = [
   assistant,
   videoSummary,
   youtubeHoverPreview,
+  youtubeCleanLinks,
   exportImageFeature,
   saveImageTo123Pan,
   cssInspector,
