@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState, useSyncExternalStore, type CSSProperties, type MouseEvent } from 'react';
-import { CodeXml, Eraser, Layers } from 'lucide-react';
+import { CodeXml, Eraser } from 'lucide-react';
 import { browser } from 'wxt/browser';
-import { LAYOUT_XRAY_STYLE_ATTR } from '@/features/layout-xray/toggle';
 import { NOTEBOOKLM_FEATURE_ID, NOTEBOOKLM_SEND, type NotebookLmSendResult } from '@/features/send-to-notebooklm/messages';
 import { notebookLmSettingsItem } from '@/features/send-to-notebooklm/settings';
 import { pageSourceKind } from '@/features/send-to-notebooklm/sources';
@@ -40,9 +39,8 @@ const TIP_MS = 8000;
 const DEFAULT_POSITION: MascotPosition = { side: 'right', y: 0.62 };
 const UPDATED_MESSAGE = '小T 刚升级完，刷新页面后就能继续使用啦';
 
-const TOOLS: Omit<MenuTool, 'active'>[] = [
+const TOOLS: MenuTool[] = [
   { id: 'element-eraser', label: '元素擦除', hint: '点选隐藏广告、弹窗等元素', icon: Eraser, tile: 'bg-rose-500' },
-  { id: 'layout-xray', label: '布局透视', hint: '按层级高亮页面布局边界', icon: Layers, tile: 'bg-emerald-500' },
   { id: 'css-inspector', label: '检查 CSS', hint: '查看元素样式，导出元素图片', icon: CodeXml, tile: 'bg-amber-500' },
 ];
 const NOTEBOOKLM_NOUNS = { youtube: '视频', bilibili: '视频字幕', web: '网页' } as const;
@@ -161,7 +159,6 @@ export function Assistant({ store, host, requests, visibility }: Props) {
   const [flash, setFlash] = useState<{ text: string; onClick?: () => void } | null>(null);
   const [tip, setTip] = useState<string | null>(null);
   const [seenKey, setSeenKey] = useState<string | null>(null);
-  const [xrayActive, setXrayActive] = useState(false);
   /** Title of the notebook 小T sends pages to; null creates a new one each time. */
   const [notebookTarget, setNotebookTarget] = useState<string | null>(null);
   const [sendingToNotebook, setSendingToNotebook] = useState(false);
@@ -411,10 +408,7 @@ export function Assistant({ store, host, requests, visibility }: Props) {
   const title = video
     ? state.transcript.video?.meta.title || document.title.replace(/^\(\d+\)\s*/, '').replace(/\s*[-_|]\s*(YouTube|哔哩哔哩.*|bilibili.*)$/i, '')
     : pageTitle();
-  const tools = TOOLS.filter((tool) => enabledMap?.[tool.id] !== false).map((tool) => ({
-    ...tool,
-    active: tool.id === 'layout-xray' && xrayActive,
-  }));
+  const tools = TOOLS.filter((tool) => enabledMap?.[tool.id] !== false);
   const notebookKind = enabledMap?.[NOTEBOOKLM_FEATURE_ID] !== false ? pageSourceKind(location.href) : null;
   const notebookLm = notebookKind && {
     hint: notebookTarget
@@ -432,7 +426,6 @@ export function Assistant({ store, host, requests, visibility }: Props) {
     // This page still runs the script from before an extension update, which can't reach the extension anymore.
     if (isExtensionContextLost()) return showFlash(UPDATED_MESSAGE);
     if (!menu && !panelOpen && (running || unseen)) return openSummary();
-    if (menu !== 'main') setXrayActive(!!document.querySelector(`style[${LAYOUT_XRAY_STYLE_ATTR}]`));
     setMenu(menu === 'main' ? null : 'main');
   };
   const onMascotContextMenu = (e: MouseEvent) => {

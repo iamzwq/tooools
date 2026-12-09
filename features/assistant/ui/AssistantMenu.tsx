@@ -11,7 +11,6 @@ export interface MenuTool {
   icon: LucideIcon;
   /** Tailwind classes for the icon tile, matching the popup. */
   tile: string;
-  active?: boolean;
 }
 
 /** 「发送到 NotebookLM」, where the feature is on and the page can be sent. */
@@ -54,8 +53,6 @@ function MenuRow({
   label,
   hint,
   busy,
-  active,
-  pressed,
   className,
   onClick,
 }: {
@@ -64,8 +61,6 @@ function MenuRow({
   label: string;
   hint: string;
   busy?: boolean;
-  active?: boolean;
-  pressed?: boolean;
   className?: string;
   onClick: () => void;
 }) {
@@ -74,9 +69,8 @@ function MenuRow({
       type="button"
       role="menuitem"
       onClick={onClick}
-      aria-pressed={pressed}
       aria-busy={busy || undefined}
-      className={cn('flex items-center gap-3 rounded-xl px-2.5 py-2 text-left transition hover:bg-muted', active && 'bg-muted', className)}
+      className={cn('flex items-center gap-3 rounded-xl px-2.5 py-2 text-left transition hover:bg-muted', className)}
     >
       <span className={cn('grid size-8 shrink-0 place-items-center rounded-lg', tile)}>
         <Icon className="size-4" />
@@ -147,10 +141,6 @@ function VideoSection({
   );
 }
 
-function toolLabel(tool: MenuTool) {
-  return tool.active ? `${tool.label}中` : tool.label;
-}
-
 /** On video pages the tools shrink to a row under the video actions; elsewhere they are the menu, after NotebookLM. */
 function ToolSection({
   tools,
@@ -169,7 +159,7 @@ function ToolSection({
     return (
       <div className="border-t px-1.5 py-1.5">
         <div className="px-2 pt-0.5 pb-1 text-[11px] font-medium text-muted-foreground">页面工具</div>
-        <div className="grid grid-cols-3 gap-1">
+        <div className="grid grid-cols-2 gap-1">
           {tools.map((tool) => (
             <button
               key={tool.id}
@@ -177,13 +167,12 @@ function ToolSection({
               role="menuitem"
               onClick={() => onTool(tool.id)}
               title={tool.hint}
-              aria-pressed={tool.id === 'layout-xray' ? !!tool.active : undefined}
-              className={cn('flex flex-col items-center gap-1 rounded-lg px-1 py-2 text-[11px] transition hover:bg-muted', tool.active && 'bg-muted font-medium')}
+              className="flex flex-col items-center gap-1 rounded-lg px-1 py-2 text-[11px] transition hover:bg-muted"
             >
               <span className={cn('grid size-7 place-items-center rounded-lg text-white', tool.tile)}>
                 <tool.icon className="size-3.5" />
               </span>
-              {toolLabel(tool)}
+              {tool.label}
             </button>
           ))}
         </div>
@@ -207,10 +196,8 @@ function ToolSection({
           key={tool.id}
           icon={tool.icon}
           tile={cn('text-white', tool.tile)}
-          label={toolLabel(tool)}
+          label={tool.label}
           hint={tool.hint}
-          active={tool.active}
-          pressed={tool.id === 'layout-xray' ? !!tool.active : undefined}
           onClick={() => onTool(tool.id)}
         />
       ))}

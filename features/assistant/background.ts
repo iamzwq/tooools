@@ -1,7 +1,6 @@
 import { browser } from 'wxt/browser';
 import { startCssInspector } from '@/features/css-inspector/start';
 import { startElementEraser } from '@/features/element-eraser/start';
-import { toggleLayoutXray } from '@/features/layout-xray/toggle';
 import { getFeatureEnabledMap } from '@/utils/feature-settings';
 import { onMessage } from '@/utils/messaging';
 import { openOptionsPage, type OptionsSection } from '@/utils/options-page';
@@ -15,7 +14,6 @@ import {
 
 const TOOLS: Record<AssistantToolId, (tabId: number) => Promise<unknown>> = {
   'element-eraser': startElementEraser,
-  'layout-xray': toggleLayoutXray,
   'css-inspector': startCssInspector,
 };
 

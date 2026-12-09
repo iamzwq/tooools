@@ -11,7 +11,7 @@ export const ASSISTANT_RUN_TOOL = 'assistant:run-tool';
 /** `assistant` content script → background: inject the `assistant-ui` script (React, styles) into its frame. */
 export const ASSISTANT_LOAD_UI = 'assistant:load-ui';
 
-export type AssistantToolId = 'element-eraser' | 'layout-xray' | 'css-inspector';
+export type AssistantToolId = 'element-eraser' | 'css-inspector';
 
 export interface RunToolResult {
   ok: boolean;
