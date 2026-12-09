@@ -2,7 +2,7 @@
 import tailwindcss from '@tailwindcss/vite';
 import { CSS_INSPECTOR_COMMAND, CSS_INSPECTOR_DEFAULT_SHORTCUT } from './features/css-inspector/messages';
 import { ELEMENT_ERASER_COMMAND, ELEMENT_ERASER_DEFAULT_SHORTCUT } from './features/element-eraser/messages';
-import { LAYOUT_XRAY_COMMAND, LAYOUT_XRAY_DEFAULT_SHORTCUT } from './features/layout-xray/messages';
+import { NOTEBOOKLM_SEND_COMMAND, NOTEBOOKLM_SEND_DEFAULT_SHORTCUT } from './features/send-to-notebooklm/messages';
 import { contentScriptCss } from './lib/vite/content-script-css';
 
 // See https://wxt.dev/api/reference/wxt/interfaces/inlineconfig.html
@@ -36,9 +36,9 @@ export default defineConfig({
         suggested_key: { default: CSS_INSPECTOR_DEFAULT_SHORTCUT },
         description: '检查元素 CSS：开始选取元素',
       },
-      [LAYOUT_XRAY_COMMAND]: {
-        suggested_key: { default: LAYOUT_XRAY_DEFAULT_SHORTCUT },
-        description: '布局透视：切换当前页布局高亮',
+      [NOTEBOOKLM_SEND_COMMAND]: {
+        suggested_key: { default: NOTEBOOKLM_SEND_DEFAULT_SHORTCUT },
+        description: '发到 NotebookLM：发送当前页面',
       },
       [ELEMENT_ERASER_COMMAND]: {
         suggested_key: { default: ELEMENT_ERASER_DEFAULT_SHORTCUT },

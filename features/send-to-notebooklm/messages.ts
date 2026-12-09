@@ -1,5 +1,9 @@
 export const NOTEBOOKLM_FEATURE_ID = 'send-to-notebooklm';
 
+/** Keyboard shortcut command (declared in wxt.config.ts manifest `commands`). */
+export const NOTEBOOKLM_SEND_COMMAND = 'notebooklm-send-page';
+export const NOTEBOOKLM_SEND_DEFAULT_SHORTCUT = 'Alt+L';
+
 /** Popup / 小T → background: send a tab's page to NotebookLM. */
 export const NOTEBOOKLM_SEND = 'notebooklm:send';
 

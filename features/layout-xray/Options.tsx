@@ -1,12 +1,10 @@
 import { useEffect, useState } from 'react';
 import { Scan } from 'lucide-react';
 import { browser } from 'wxt/browser';
-import { ShortcutRow } from '@/components/ShortcutRow';
 import { Button } from '@/components/ui/button';
 import { ButtonGroup } from '@/components/ui/button-group';
 import { cn } from '@/lib/utils';
 import { notify } from '@/utils/notify';
-import { LAYOUT_XRAY_COMMAND } from './messages';
 import { getLayoutXraySettings, layoutXraySettingsItem, type LayoutXrayMode } from './settings';
 import { isLayoutXrayActive, toggleLayoutXray, updateLayoutXray } from './toggle';
 
@@ -86,7 +84,6 @@ export default function LayoutXrayOptions() {
           ))}
         </ButtonGroup>
       </div>
-      <ShortcutRow command={LAYOUT_XRAY_COMMAND} />
     </div>
   );
 }

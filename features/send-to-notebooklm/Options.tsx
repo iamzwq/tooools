@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { FileText, Loader2, RefreshCw, Send } from 'lucide-react';
 import { browser } from 'wxt/browser';
+import { ShortcutRow } from '@/components/ShortcutRow';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
@@ -14,7 +15,7 @@ import {
   type GoogleAccount,
   type NotebookLmNotebook,
 } from './client';
-import { NOTEBOOKLM_SEND, type NotebookLmSendMode, type NotebookLmSendRequest } from './messages';
+import { NOTEBOOKLM_SEND, NOTEBOOKLM_SEND_COMMAND, type NotebookLmSendMode, type NotebookLmSendRequest } from './messages';
 import { getNotebookLmSettings, updateNotebookLmSettings, type NotebookLmSettings } from './settings';
 import { pageSourceKind } from './sources';
 
@@ -230,6 +231,8 @@ export default function NotebookLmOptions() {
           </Button>
         </div>
       )}
+
+      <ShortcutRow command={NOTEBOOKLM_SEND_COMMAND} />
     </div>
   );
 }
