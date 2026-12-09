@@ -372,12 +372,22 @@ export function panelMaxHeight(top: number): number {
 
 export function SummaryPanel({ state, store, tab, mood, title, style, onTab, onClose, onSettings, onMove, onResetPosition }: Props) {
   const rootRef = useRef<HTMLDivElement>(null);
-  /** While dragging, the panel is moved directly, so a streaming summary or long transcript doesn't re-render per frame. */
-  const drag = useRef<{ dx: number; dy: number; to: PanelPosition | null } | null>(null);
+  /**
+   * While dragging, the panel is only translated (compositor-only: no re-render, layout or repaint of a long
+   * summary/transcript per frame); its real position and max height are applied once on drop.
+   */
+  const drag = useRef<{ dx: number; dy: number; left: number; top: number; to: PanelPosition | null } | null>(null);
   const endDrag = () => {
-    const to = drag.current?.to;
+    const d = drag.current;
+    const el = rootRef.current;
     drag.current = null;
-    if (to) onMove(to);
+    if (!el) return;
+    if (d?.to) {
+      // Set the final position before dropping the transform so it doesn't flash back for a frame.
+      Object.assign(el.style, { left: `${d.to.x}px`, top: `${d.to.y}px`, right: 'auto', maxHeight: `${panelMaxHeight(d.to.y)}px` });
+    }
+    Object.assign(el.style, { transform: '', willChange: '' });
+    if (d?.to) onMove(d.to);
   };
   const [copied, markCopied] = useCopied();
   const { summary, transcript } = state;
@@ -409,7 +419,8 @@ export function SummaryPanel({ state, store, tab, mood, title, style, onTab, onC
           const el = rootRef.current;
           if (e.button !== 0 || !el || (e.target as Element).closest(NOT_A_HANDLE)) return;
           const rect = el.getBoundingClientRect();
-          drag.current = { dx: e.clientX - rect.left, dy: e.clientY - rect.top, to: null };
+          drag.current = { dx: e.clientX - rect.left, dy: e.clientY - rect.top, left: rect.left, top: rect.top, to: null };
+          el.style.willChange = 'transform';
           e.currentTarget.setPointerCapture(e.pointerId);
         }}
         onPointerMove={(e) => {
@@ -418,7 +429,7 @@ export function SummaryPanel({ state, store, tab, mood, title, style, onTab, onC
           if (!d || !el) return;
           const to = clampPanelPosition({ x: e.clientX - d.dx, y: e.clientY - d.dy }, el.offsetWidth);
           d.to = to;
-          Object.assign(el.style, { left: `${to.x}px`, top: `${to.y}px`, right: 'auto', maxHeight: `${panelMaxHeight(to.y)}px` });
+          el.style.transform = `translate3d(${to.x - d.left}px, ${to.y - d.top}px, 0)`;
         }}
         onPointerUp={endDrag}
         onPointerCancel={endDrag}
